@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kasbo status</title>
+<meta name="description" content="Live status of Kasbo Inbox, Trade, Fulfilment and WhatsApp.">
+<style>
+  :root { --blue:#2B4CFF; --ink:#06113a; --text:#121826; --muted:#555b66; --border:#d4d7e0; --surface:#f5f7fb; --bg:#fff;
+          --ok:#12805c; --ok-tint:#e8f6f0; --down:#b42318; --down-tint:#fdecea; --r:12px; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#eef1ff; --text:#e6e8ef; --muted:#a3a9b6; --border:#2a3040; --surface:#151a26;
+          --bg:#0d111b; --ok:#3ccf93; --ok-tint:#10261e; --down:#ff7b6e; --down-tint:#2e1513; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+  header b { font-size: 22px; letter-spacing: -0.02em; color: var(--ink); }
+  header span { color: var(--muted); }
+  .banner { border-radius: var(--r); padding: 18px 20px; font-weight: 600; font-size: 18px; margin-bottom: 24px; }
+  .banner.ok { background: var(--ok-tint); color: var(--ok); }
+  .banner.down { background: var(--down-tint); color: var(--down); }
+  .banner.wait { background: var(--surface); color: var(--muted); }
+  ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; }
+  li + li { border-top: 1px solid var(--border); }
+  .state { font-weight: 600; white-space: nowrap; }
+  .state.up { color: var(--ok); } .state.down { color: var(--down); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: currentColor; }
+  small { color: var(--muted); display: block; font-size: 13px; }
+  h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 36px 0 10px; }
+  .inc li { display: block; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<main>
+  <header><b>Kasbo</b><span>status</span></header>
+  <div id="banner" class="banner wait">Checking…</div>
+  <ul id="services" aria-live="polite"></ul>
+  <h2>Recent incidents</h2>
+  <ul id="incidents" class="inc"><li><small>Loading…</small></li></ul>
+  <footer id="foot">Checked every 5 minutes from outside our servers.</footer>
+</main>
+<script>
+const when = (s) => new Date(s * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+async function json(path) { const r = await fetch(path + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error(path); return r.json(); }
+(async () => {
+  const banner = document.getElementById("banner"), list = document.getElementById("services"), inc = document.getElementById("incidents");
+  try {
+    const [services, status] = await Promise.all([json("services.json"), json("status.json")]);
+    list.replaceChildren();
+    let down = 0;
+    for (const s of services) {
+      const st = status[s.id] || { state: "up" }; if (st.state === "down") down++;
+      const li = el("li"); const name = el("div", null, s.name);
+      if (st.since) name.append(el("small", null, (st.state === "down" ? "Down since " : "Up since ") + when(st.since)));
+      const state = el("span", "state " + st.state); state.append(el("span", "dot"), document.createTextNode(st.state === "down" ? "Down" : "Working"));
+      li.append(name, state); list.append(li);
+    }
+    banner.className = "banner " + (down ? "down" : "ok");
+    banner.textContent = down ? `${down} service${down > 1 ? "s are" : " is"} having trouble. We are on it.` : "All systems working";
+  } catch { banner.textContent = "Status could not be loaded. Please try again shortly."; }
+  try {
+    const rows = (await json("incidents.json")).slice(0, 20); inc.replaceChildren();
+    if (!rows.length) inc.append(el("li", null, "No incidents recorded."));
+    for (const r of rows) { const li = el("li"); li.append(el("div", null, `${r.name} ${r.state === "down" ? "went down" : "back up"}`), el("small", null, when(r.at))); inc.append(li); }
+  } catch { inc.replaceChildren(el("li", null, "No incidents recorded.")); }
+  try {
+    const r = await (await fetch("https://api.github.com/repos/mrjoya/kasbo-status/actions/workflows/check.yml/runs?per_page=1")).json();
+    const run = r.workflow_runs && r.workflow_runs[0];
+    if (run) document.getElementById("foot").textContent = `Checked every 5 minutes from outside our servers. Last check ${new Date(run.updated_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.`;
+  } catch {}
+})();
+</script>
+</body>
+</html>

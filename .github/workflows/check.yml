@@ -1,0 +1,47 @@
+name: Uptime check
+# Every 5 minutes: probe the Kasbo apps (services.json). On a change, commit status.json / incidents.json (the status
+# page reads them) and post to the Telegram monitor bot. GitHub may delay scheduled runs by a few minutes.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: python3 check_test.py
+      - name: Check
+        env:
+          MONITOR_BOT_TOKEN: ${{ secrets.MONITOR_BOT_TOKEN }}
+          MONITOR_CHAT_ID: ${{ secrets.MONITOR_CHAT_ID }}
+        run: python3 check.py
+      - name: Save a change
+        run: |
+          if [ -n "$(git status --porcelain status.json incidents.json)" ]; then
+            git config user.name "kasbo-status"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add status.json incidents.json
+            git commit -q -m "status: $(python3 -c 'import json; print(", ".join(f"{k} {v["state"]}" for k, v in sorted(json.load(open("status.json")).items())))')"
+            git push -q
+          fi
+      - name: Alert if the check itself broke
+        if: failure()
+        env:
+          MONITOR_BOT_TOKEN: ${{ secrets.MONITOR_BOT_TOKEN }}
+          MONITOR_CHAT_ID: ${{ secrets.MONITOR_CHAT_ID }}
+        run: |
+          test -n "$MONITOR_BOT_TOKEN" || exit 0
+          curl -sS -m 20 -o /dev/null "https://api.telegram.org/bot$MONITOR_BOT_TOKEN/sendMessage" \
+            --data-urlencode "chat_id=$MONITOR_CHAT_ID" \
+            --data-urlencode "text=🔴 Kasbo uptime check itself failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

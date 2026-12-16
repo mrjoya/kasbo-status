@@ -1,0 +1,27 @@
+{
+ "fulfilment": {
+  "name": "Kasbo Fulfilment",
+  "since": 1797382896,
+  "state": "up"
+ },
+ "inbox": {
+  "name": "Kasbo Inbox",
+  "since": 1797382896,
+  "state": "up"
+ },
+ "site": {
+  "name": "Website (kasbo.co.uk)",
+  "since": 1797382896,
+  "state": "up"
+ },
+ "trade": {
+  "name": "Kasbo Trade",
+  "since": 1797382896,
+  "state": "up"
+ },
+ "whatsapp": {
+  "name": "WhatsApp messages in (Meta webhook)",
+  "since": 1797382896,
+  "state": "up"
+ }
+}

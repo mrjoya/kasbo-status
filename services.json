@@ -1,0 +1,7 @@
+[
+ {"id": "site", "name": "Website (kasbo.co.uk)", "url": "https://kasbo.co.uk/healthz", "contains": "ok"},
+ {"id": "inbox", "name": "Kasbo Inbox", "url": "https://inbox.kasbo.co.uk/health", "contains": "\"ok\":true"},
+ {"id": "whatsapp", "name": "WhatsApp messages in (Meta webhook)", "url": "https://inbox.kasbo.co.uk/api/meta/webhook?hub.mode=subscribe&hub.verify_token=status-check&hub.challenge=1", "status": 403, "contains": "forbidden"},
+ {"id": "trade", "name": "Kasbo Trade", "url": "https://trade.kasbo.co.uk/health", "contains": "\"ok\":true"},
+ {"id": "fulfilment", "name": "Kasbo Fulfilment", "url": "https://fulfilment.kasbo.co.uk/health", "contains": "\"ok\":true"}
+]
